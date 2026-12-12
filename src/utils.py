@@ -122,36 +122,18 @@ def generate_attentional_blink_conditions(
     return plans
 
 
-def summarize_block(trials: list[dict[str, Any]]) -> dict[str, float]:
-    scored = [trial for trial in trials if not bool(trial.get("is_practice", False))]
-    if not scored:
-        return {"t1_accuracy": 0.0, "conditional_t2_accuracy": 0.0, "blink_magnitude": 0.0}
+def summarize_block(trials: list[dict[str, Any]]) -> dict[str, float | None]:
+    scored = [r for r in trials if not r["is_practice"]]
+    present = [r for r in scored if r["t1_correct"] and r["t2_present"]]
 
-    t1_accuracy = sum(bool(trial.get("t1_correct", False)) for trial in scored) / len(scored)
-    conditional = [trial for trial in scored if bool(trial.get("t1_correct", False))]
-    conditional_t2_accuracy = (
-        sum(bool(trial.get("t2_correct", False)) for trial in conditional) / len(conditional)
-        if conditional
-        else 0.0
-    )
-    short_present = [
-        trial for trial in conditional if trial.get("condition") == "short_present"
-    ]
-    long_present = [
-        trial for trial in conditional if trial.get("condition") == "long_present"
-    ]
-    short_accuracy = (
-        sum(bool(trial.get("t2_correct", False)) for trial in short_present) / len(short_present)
-        if short_present
-        else 0.0
-    )
-    long_accuracy = (
-        sum(bool(trial.get("t2_correct", False)) for trial in long_present) / len(long_present)
-        if long_present
-        else 0.0
-    )
+    def accuracy(rows, key="t2_correct"):
+        return sum(bool(r[key]) for r in rows) / len(rows) if rows else None
+
+    short = accuracy([r for r in present if r["condition"] == "short_present"])
+    long = accuracy([r for r in present if r["condition"] == "long_present"])
     return {
-        "t1_accuracy": t1_accuracy,
-        "conditional_t2_accuracy": conditional_t2_accuracy,
-        "blink_magnitude": long_accuracy - short_accuracy,
+        "t1_accuracy": accuracy(scored, "t1_correct"),
+        "conditional_t2_accuracy": accuracy(present),
+        "absence_accuracy": accuracy([r for r in scored if r["t1_correct"] and not r["t2_present"]]),
+        "blink_magnitude": long - short if long is not None and short is not None else None,
     }

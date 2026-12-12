@@ -131,3 +131,10 @@
 - Decision: deterministic per-block random seeds.
   - Why: the paper reports random selection/intermixing but not software seed policy.
   - Rationale: reproducibility requirement of TaskBeacon/PsyFlow.
+
+
+### 2026-12-12 audit
+
+Keep the 34 practice trials for diagnostics. Filter is_practice before analyzing the 408 scored trials. Each abbreviated run has four practice and four scored trials. schedule_seed is 502026 for practice and 2026 + 1009 × block_idx for scored blocks. The web sampler follows Python's draw-without-replacement order. Both reports have a 5 s deadline in the research profile.
+
+For T1-correct responses, t2_correct_given_t1 covers present trials and absence_correct_given_t1 covers absent trials. A missed T2 counts as incorrect. A missed T1 excludes that observation from the conditional rates. Compute blink magnitude as long minus short conditional accuracy on present trials. A missing denominator yields an undefined result, displayed as a dash. Gray-screen timings are nominal and require display calibration.

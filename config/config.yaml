@@ -37,6 +37,10 @@ task:
     short_absent: 6
     long_absent: 6
   random_seed: 2026
+  overall_seed: 2026
+  practice_trials: 34
+  voice_enabled: false
+  hide_cursor: true
   key_list: [space, "0", "2", "3", "4", "5", "6", "7", "8", "9"]
   t1_keys: ["2", "3", "4", "5", "6", "7", "8", "9"]
   t2_keys: ["0", "2", "3", "4", "5", "6", "7", "8", "9"]
@@ -83,7 +87,7 @@ stimuli:
       屏幕中央会快速闪现一串字母，其中可能夹有一个或两个数字。
 
       请记住数字及其出现顺序。序列结束后，先输入第一个数字，再输入第二个数字。
-      如果你确定没有第二个数字，请在第二次回答时按 0；如果不确定，请尽量猜测。
+      如果没有第二个数字，第二次按 0。不确定时请尽量猜测。
 
       请始终注视屏幕中央。按空格键开始。
     color: black
@@ -171,7 +175,7 @@ stimuli:
 
   block_break:
     type: text
-    text: "区组 {block_num}/{total_blocks} 完成\n第一个数字正确率：{t1_accuracy:.1%}\n条件化第二目标正确率：{conditional_t2_accuracy:.1%}\n\n按空格键继续。"
+    text: "区组 {block_num}/{total_blocks} 完成\n第一个数字正确率：{t1_accuracy}\n首答正确时第二个数字正确率（有目标）：{conditional_t2_accuracy}\n\n按空格键继续。"
     color: black
     font: SimHei
     height: 0.5
@@ -180,7 +184,7 @@ stimuli:
 
   good_bye:
     type: text
-    text: "任务完成\n第一个数字正确率：{t1_accuracy:.1%}\n条件化第二目标正确率：{conditional_t2_accuracy:.1%}\n注意瞬脱指标：{blink_magnitude:.3f}\n\n按空格键退出。"
+    text: "任务完成\n第一个数字正确率：{t1_accuracy}\n首答正确时第二个数字正确率（有目标）：{conditional_t2_accuracy}\n注意瞬脱指标：{blink_magnitude}\n\n按空格键退出。"
     color: black
     font: SimHei
     height: 0.5

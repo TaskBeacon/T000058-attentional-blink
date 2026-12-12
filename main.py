@@ -32,6 +32,10 @@ DEFAULT_CONFIG_BY_MODE = {
 }
 
 
+def _display(value, fmt=".1%"):
+    return format(value, fmt) if value is not None else "—"
+
+
 def _execute_block(
     *,
     block_id: str,
@@ -97,6 +101,12 @@ def run(options: TaskRunOptions) -> None:
         if options.mode in ("qa", "sim") and output_dir is not None:
             settings.save_path = str(output_dir)
         settings.add_subinfo(subject_data)
+        settings.run_mode = options.mode
+        if options.mode == "sim" and output_dir is not None:
+            output_dir.mkdir(parents=True, exist_ok=True)
+            settings.res_file = str(output_dir / "sim_trace.csv")
+            settings.log_file = str(output_dir / "sim_psychopy.log")
+            settings.json_file = str(output_dir / "sim_settings.json")
         if options.mode == "qa" and output_dir is not None:
             output_dir.mkdir(parents=True, exist_ok=True)
             settings.res_file = str(output_dir / "qa_trace.csv")
@@ -111,7 +121,7 @@ def run(options: TaskRunOptions) -> None:
         )
         win, kb = initialize_exp(settings)
         stim_bank = StimBank(win, cfg["stim_config"])
-        if options.mode == "human":
+        if options.mode == "human" and settings.voice_enabled:
             stim_bank = stim_bank.convert_to_voice("instruction_text")
         stim_bank = stim_bank.preload_all()
         settings.save_to_json()
@@ -120,10 +130,11 @@ def run(options: TaskRunOptions) -> None:
         instruction = StimUnit("instruction", win, kb, runtime=trigger_runtime).add_stim(
             stim_bank.get("instruction_text")
         )
-        if options.mode == "human":
+        if options.mode == "human" and settings.voice_enabled:
             instruction.add_stim(stim_bank.get("instruction_text_voice"))
         instruction.wait_and_continue()
 
+        practice_data: list[dict[str, Any]] = []
         seed = int(task_cfg.get("random_seed", 2026))
         practice_counts = dict(task_cfg.get("practice_condition_counts") or {})
         if sum(int(value) for value in practice_counts.values()) > 0:
@@ -136,7 +147,6 @@ def run(options: TaskRunOptions) -> None:
                 seed=seed,
                 is_practice=True,
             )
-            practice_data: list[dict[str, Any]] = []
             _execute_block(
                 block_id="practice",
                 block_idx=-1,
@@ -153,7 +163,7 @@ def run(options: TaskRunOptions) -> None:
         condition_counts = dict(task_cfg["condition_counts"])
         for block_idx in range(int(settings.total_blocks)):
             if options.mode == "human":
-                count_down(win, 3, color="black")
+                count_down(win, 3, color="black", height=1.0)
             planned_conditions = generate_attentional_blink_conditions(
                 block_idx=block_idx,
                 condition_counts=condition_counts,
@@ -178,8 +188,8 @@ def run(options: TaskRunOptions) -> None:
                         "block_break",
                         block_num=block_idx + 1,
                         total_blocks=settings.total_blocks,
-                        t1_accuracy=summary["t1_accuracy"],
-                        conditional_t2_accuracy=summary["conditional_t2_accuracy"],
+                        t1_accuracy=_display(summary["t1_accuracy"]),
+                        conditional_t2_accuracy=_display(summary["conditional_t2_accuracy"]),
                     )
                 ).wait_and_continue()
 
@@ -187,14 +197,14 @@ def run(options: TaskRunOptions) -> None:
         StimUnit("good_bye", win, kb, runtime=trigger_runtime).add_stim(
             stim_bank.get_and_format(
                 "good_bye",
-                t1_accuracy=overall["t1_accuracy"],
-                conditional_t2_accuracy=overall["conditional_t2_accuracy"],
-                blink_magnitude=overall["blink_magnitude"],
+                t1_accuracy=_display(overall["t1_accuracy"]),
+                conditional_t2_accuracy=_display(overall["conditional_t2_accuracy"]),
+                blink_magnitude=_display(overall["blink_magnitude"], ".3f"),
             )
         ).wait_and_continue(terminate=True)
         trigger_runtime.send(settings.triggers.get("exp_end"))
 
-        pd.DataFrame(all_data).to_csv(settings.res_file, index=False)
+        pd.DataFrame(practice_data + all_data).to_csv(settings.res_file, index=False)
         trigger_runtime.close()
         core.quit()
 

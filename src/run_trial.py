@@ -50,6 +50,9 @@ def run_trial(
     make_unit = partial(StimUnit, win=win, kb=kb, runtime=trigger_runtime)
     trial_data: dict[str, Any] = {
         "trial_id": int(trial_id),
+        "subject_id": settings.subject_id,
+        "run_mode": settings.run_mode,
+        "schedule_seed": settings.random_seed + (500000 if plan["is_practice"] else block_idx_val * 1009),
         "block_id": block_id_val,
         "block_idx": block_idx_val,
         "trial_index_in_block": int(plan["trial_index_in_block"]),
@@ -203,6 +206,7 @@ def run_trial(
         condition_id=plan["condition_id"],
         task_factors={
             "stage": "t2_report",
+            "interval": plan["interval"],
             "correct_key": t2_correct_key,
             "t2_present": bool(plan["t2_present"]),
         },
@@ -230,7 +234,8 @@ def run_trial(
             "t2_rt": float(t2_rt) if isinstance(t2_rt, (int, float)) else None,
             "t2_correct": t2_correct,
             "t2_timed_out": t2_response is None,
-            "t2_correct_given_t1": bool(t2_correct) if t1_correct else None,
+            "t2_correct_given_t1": bool(t2_correct) if t1_correct and plan["t2_present"] else None,
+            "absence_correct_given_t1": bool(t2_correct) if t1_correct and not plan["t2_present"] else None,
             "response_key": str(t2_response) if t2_response is not None else "",
             "response_rt": float(t2_rt) if isinstance(t2_rt, (int, float)) else None,
             "response_correct": bool(t1_correct and t2_correct),

@@ -73,8 +73,7 @@ class TaskSamplerResponder:
         elif stage == "t2_report" and correct_key == "0":
             accuracy = self.absent_accuracy
         elif stage == "t2_report" and str(factors.get("t2_present", "")).lower() != "false":
-            condition_id = str(getattr(obs, "condition_id", ""))
-            accuracy = self.short_t2_accuracy if "short" in condition_id else self.long_t2_accuracy
+            accuracy = self.short_t2_accuracy if factors.get("interval") == "short" else self.long_t2_accuracy
         else:
             accuracy = 0.75
 
